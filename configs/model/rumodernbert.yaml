@@ -1,0 +1,17 @@
+model_name: "deepvk/RuModernBERT-base"
+num_labels: 18
+
+use_lora: false
+lora_r: 12
+lora_alpha: 24
+lora_dropout: 0.4
+target_modules: ["Wqkv", "Wi"] # Специфичные слои для ModernBERT
+modules_to_save: ["classifier", "head"]
+
+train_model: false
+train_head: true
+layers_to_train_count: 0
+
+use_llrd: false
+base_lr: 8e-5
+decay_factor: 0.85

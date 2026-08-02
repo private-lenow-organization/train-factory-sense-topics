@@ -1,0 +1,7 @@
+dataset_id: "29a9d17de34d447d878863570cde72cc"
+val_size: 0.2 # Процент валидационной выборки (20%)
+max_len: 100
+class_threshold: 0.8
+is_none_class: false # Учитывать ли класс NONE
+use_weighted_loss: true # Использовать ли взвешенную функцию потерь
+weight_scale_factor: 9.0 # Делитель для весов позитивных примеров

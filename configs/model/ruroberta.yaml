@@ -1,0 +1,17 @@
+model_name: "ai-forever/ruRoberta-large"
+num_labels: 18
+
+use_lora: false
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.1
+target_modules: ["query", "value"] # Для RoBERTa также используются query / value
+modules_to_save: ["classifier"]
+
+train_model: false
+train_head: true
+layers_to_train_count: 0
+
+use_llrd: false
+base_lr: 3e-5
+decay_factor: 0.90

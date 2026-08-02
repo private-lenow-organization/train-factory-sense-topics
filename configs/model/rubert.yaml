@@ -1,0 +1,17 @@
+model_name: "ai-forever/rubert-base-cased" # или cointegrated/rubert-tiny2
+num_labels: 18
+
+use_lora: false
+lora_r: 12
+lora_alpha: 24
+lora_dropout: 0.1
+target_modules: ["query", "value"] # Стандартные целевые слои Attention для классического BERT
+modules_to_save: ["classifier"]
+
+train_model: false
+train_head: true
+layers_to_train_count: 0
+
+use_llrd: false
+base_lr: 5e-5
+decay_factor: 0.95

@@ -1,0 +1,10 @@
+defaults:
+  - dataset: default
+  - model: lora
+  - trainer: default
+  - _self_
+
+clearml:
+  project_name: "RusSenseT_Project"
+  task_name: "RuModernBERT Experiment"
+  comment: "Обучение с Hydra и ClearML"
