@@ -15,7 +15,7 @@ def create_optimizer_with_llrd(
     """
     Универсальный LLRD оптимизатор для BERT, RoBERTa, DeBERTa, ModernBERT и др.
     """
-    optimizer_grouped_parameters: list[dict[Any, Any]] = []
+    optimizer_grouped_parameters: list[dict[str, Any]] = []
 
     # Динамически получаем число слоев из конфига загруженной модели
     config = getattr(model, "config", None)

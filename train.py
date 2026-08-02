@@ -1,19 +1,20 @@
 import hydra
 from clearml import Task
-from omegaconf import DictConfig, OmegaConf
-from src.dataset import prepare_data
+from omegaconf import OmegaConf
 from torch.optim import AdamW
 from transformers import EarlyStoppingCallback, Trainer, TrainingArguments
 
 from src.clearml_utils import generate_and_log_reports
+from src.config import RootConfig
+from src.dataset import prepare_data
 from src.metrics import build_metrics_calculator
 from src.modeling import setup_model_and_optimizer
 
 
 @hydra.main(version_base=None, config_path="configs", config_name="config")
-def main(cfg: DictConfig):
+def main(cfg: RootConfig) -> None:
     # 1. Инициализация ClearML Task
-    task = Task.init(
+    task: Task = Task.init(
         project_name=cfg.clearml.project_name,
         task_name=cfg.clearml.task_name,
     )
@@ -26,7 +27,7 @@ def main(cfg: DictConfig):
     train_ds, val_ds, test_ds, loss_fn, target_cols = prepare_data(cfg)
 
     # 3. Подготовка модели и оптимизатора
-    model, optimizer_grouped_params = setup_model_and_optimizer(cfg)
+    model, optimizer_grouped_params = setup_model_and_optimizer(cfg.model)
 
     # 4. Настройка параметров обучения (БЕЗ СОХРАНЕНИЯ ЧЕКПОИНТОВ)
     training_args = TrainingArguments(
@@ -47,39 +48,40 @@ def main(cfg: DictConfig):
 
     # 5. Метрики
     compute_metrics_fn = build_metrics_calculator(
-        active_metrics=list(cfg.trainer.active_metrics),
+        active_metrics=cfg.trainer.active_metrics,
         threshold=cfg.dataset.class_threshold,
         is_none_class=cfg.dataset.is_none_class,
     )
 
     # 6. Сборка HuggingFace Trainer
-    trainer_kwargs = {
-        "model": model,
-        "args": training_args,
-        "compute_metrics": compute_metrics_fn,
-        "compute_loss_func": loss_fn,
-        "train_dataset": train_ds,
-        "eval_dataset": val_ds,
-    }
-
-    if optimizer_grouped_params is not None:
-        trainer_kwargs["optimizer_cls_and_kwargs"] = (
-            AdamW,
-            {"params": optimizer_grouped_params},
-        )
-
-    trainer = Trainer(**trainer_kwargs)
+    trainer = Trainer(
+        model=model,
+        args=training_args,
+        compute_metrics=compute_metrics_fn,
+        compute_loss_func=loss_fn,
+        train_dataset=train_ds,
+        eval_dataset=val_ds,
+        optimizer_cls_and_kwargs=(
+            (AdamW, {"params": optimizer_grouped_params})
+            if optimizer_grouped_params is not None
+            else None
+        ),
+    )
     trainer.add_callback(EarlyStoppingCallback(cfg.trainer.early_stopping_patience))
 
     # 7. Запуск обучения
-    trainer.train()
+    _ = trainer.train()
 
     # 8. Предикт на тестовой выборке и построение графиков
     predictions = trainer.predict(test_ds)
+    preds_raw = predictions.predictions
+    if isinstance(preds_raw, tuple):
+        preds_raw = preds_raw[0]
+
     generate_and_log_reports(
         task=task,
         test_dataset=test_ds,
-        predictions_raw=predictions.predictions,
+        predictions_raw=preds_raw,
         target_cols=target_cols,
         threshold=cfg.dataset.class_threshold,
         is_none=cfg.dataset.is_none_class,

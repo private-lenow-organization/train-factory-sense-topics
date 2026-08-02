@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from clearml import Task
 from sklearn.metrics import (
     classification_report,
     confusion_matrix,
@@ -9,11 +10,18 @@ from sklearn.metrics import (
     roc_curve,
 )
 
+from src.dataset import BERTDataset
+
 
 def generate_and_log_reports(
-    task, test_dataset, predictions_raw, target_cols, threshold: float, is_none: bool
-):
-    logger = task.get_logger()
+    task: Task,
+    test_dataset: BERTDataset,
+    predictions_raw: np.ndarray,
+    target_cols: list[str],
+    threshold: float,
+    is_none: bool,
+) -> None:
+    logger = task.get_logger()  # type: ignore[attr-defined]
     probabilities = 1 / (1 + np.exp(-predictions_raw))  # sigmoid
     predictions = (probabilities >= threshold).astype(int)
 
@@ -37,12 +45,20 @@ def generate_and_log_reports(
 
     # 2. Classification Report Table
     report_dict = classification_report(
-        y_true, predictions_n, target_names=cols, zero_division=0, output_dict=True
+        y_true,
+        predictions_n,
+        target_names=cols,
+        zero_division=0,  # pyright: ignore[reportArgumentType]
+        output_dict=True,
     )
+    if isinstance(report_dict, str):
+        raise RuntimeError("classification_report вернул строку вместо dict")
     report_df = pd.DataFrame.from_dict(report_dict).T.round(2)
     logger.report_table(
-        title="Test Report", series="Classification Report", table_plot=report_df
-    )
+        title="Test Report",
+        series="Classification Report",
+        table_plot=report_df,
+    )  # type: ignore[attr-defined]
 
     # 3. Confusion Matrix (Plotly)
     cm = confusion_matrix(np.argmax(y_true, axis=1), np.argmax(predictions_n, axis=1))
@@ -54,7 +70,7 @@ def generate_and_log_reports(
         labels=dict(x="Predicted", y="True", color="Count"),
         color_continuous_scale="Blues",
     )
-    logger.report_plotly(title="Test Report", series="Confusion Matrix", figure=fig_cm)
+    logger.report_plotly(title="Test Report", series="Confusion Matrix", figure=fig_cm)  # type: ignore[attr-defined]
 
     # 4. ROC Curve (Plotly)
     fig_roc = go.Figure()
@@ -86,7 +102,7 @@ def generate_and_log_reports(
     fig_roc.update_layout(
         title="Multiclass ROC Curve", xaxis_title="FPR", yaxis_title="TPR"
     )
-    logger.report_plotly(title="Test Report", series="ROC Curve", figure=fig_roc)
+    logger.report_plotly(title="Test Report", series="ROC Curve", figure=fig_roc)  # type: ignore[attr-defined]
 
     # 5. PR Curve (Plotly)
     fig_pr = go.Figure()
@@ -111,4 +127,4 @@ def generate_and_log_reports(
         xaxis_title="Recall",
         yaxis_title="Precision",
     )
-    logger.report_plotly(title="Test Report", series="PR Curve", figure=fig_pr)
+    logger.report_plotly(title="Test Report", series="PR Curve", figure=fig_pr)  # type: ignore[attr-defined]
