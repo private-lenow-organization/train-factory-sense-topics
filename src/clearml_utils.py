@@ -5,7 +5,6 @@ import plotly.graph_objects as go
 from clearml import Task
 from sklearn.metrics import (
     classification_report,
-    multilabel_confusion_matrix,
     precision_recall_curve,
     roc_curve,
 )
