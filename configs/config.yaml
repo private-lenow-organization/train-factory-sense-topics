@@ -1,6 +1,6 @@
 defaults:
   - dataset: default
-  - model: lora
+  - model: rumodernbert
   - trainer: default
   - _self_
 

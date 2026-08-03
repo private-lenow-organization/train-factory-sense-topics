@@ -56,8 +56,9 @@ class TrainerConfig:
     weight_decay: float = 0.01
     early_stopping_patience: int = 5
     active_metrics: list[str] = field(
-        default_factory=lambda: ["f1", "f2", "f05", "precision", "recall", "roc_auc"]
+        default_factory=lambda: ["f1", "precision", "recall", "roc_auc"]
     )
+    metric_for_best_model: str = "eval_loss"
     save_strategy: str = "no"
     eval_strategy: str = "epoch"
     logging_strategy: str = "epoch"
@@ -72,15 +73,9 @@ class RootConfig:
     trainer: TrainerConfig = field(default_factory=TrainerConfig)
 
 
-def _register_configs() -> None:
+def register_configs() -> None:
     cs = ConfigStore.instance()
-    cs.store(group="dataset", name="default", node=DatasetConfig)
-    cs.store(group="model", name="rubert", node=ModelConfig)
-    cs.store(group="model", name="rumodernbert", node=ModelConfig)
-    cs.store(group="model", name="ruroberta", node=ModelConfig)
-    cs.store(group="model", name="lora", node=ModelConfig)
-    cs.store(group="trainer", name="default", node=TrainerConfig)
-    cs.store(name="config", node=RootConfig)
-
-
-_register_configs()
+    cs.store(group="dataset", name="dataset_schema", node=DatasetConfig)
+    cs.store(group="model", name="model_schema", node=ModelConfig)
+    cs.store(group="trainer", name="trainer_schema", node=TrainerConfig)
+    cs.store(name="root_schema", node=RootConfig)

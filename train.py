@@ -5,13 +5,15 @@ from torch.optim import AdamW
 from transformers import EarlyStoppingCallback, Trainer, TrainingArguments
 
 from src.clearml_utils import generate_and_log_reports
-from src.config import RootConfig
+from src.config import RootConfig, register_configs
 from src.dataset import prepare_data
 from src.metrics import build_metrics_calculator
 from src.modeling import setup_model_and_optimizer
 
+register_configs()
 
-@hydra.main(version_base=None, config_path="configs", config_name="config")
+
+@hydra.main(version_base="1.2", config_path="configs", config_name="config")
 def main(cfg: RootConfig) -> None:
     # 1. Инициализация ClearML Task
     task: Task = Task.init(
@@ -44,6 +46,7 @@ def main(cfg: RootConfig) -> None:
         save_strategy=cfg.trainer.save_strategy,
         load_best_model_at_end=False,  # Обязательно False, если save_strategy="no"
         report_to=cfg.trainer.report_to,
+        metric_for_best_model=cfg.trainer.metric_for_best_model,
     )
 
     # 5. Метрики
