@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 from clearml import Task
 from sklearn.metrics import (
     classification_report,
-    confusion_matrix,
+    multilabel_confusion_matrix,
     precision_recall_curve,
     roc_curve,
 )
@@ -61,16 +61,39 @@ def generate_and_log_reports(
     )  # type: ignore[attr-defined]
 
     # 3. Confusion Matrix (Plotly)
-    cm = confusion_matrix(np.argmax(y_true, axis=1), np.argmax(predictions_n, axis=1))
+    # 3a. Co-occurrence matrix (матрица совместности)
+    co_matrix = np.dot(y_true.T, predictions_n)
     fig_cm = px.imshow(
-        cm,
+        co_matrix,
         text_auto=True,
+        labels=dict(x="Predicted", y="True", color="Count"),
         x=cols,
         y=cols,
-        labels=dict(x="Predicted", y="True", color="Count"),
         color_continuous_scale="Blues",
     )
-    logger.report_plotly(title="Test Report", series="Confusion Matrix", figure=fig_cm)  # type: ignore[attr-defined]
+    logger.report_plotly(  # type: ignore[attr-defined]
+        title="Test Report", series="Confusion Matrix", figure=fig_cm
+    )
+
+    # # 3b. One-vs-Rest confusion matrices для каждого класса
+    # all_class_indices = np.arange(len(cols))
+    # mcm = multilabel_confusion_matrix(y_true, predictions_n, labels=all_class_indices)
+    # for i, matrix in enumerate(mcm):
+    #     class_name = cols[i]
+    #     fig_mcm = px.imshow(
+    #         matrix,
+    #         text_auto=True,
+    #         labels=dict(x="Predicted", y="True", color="Count"),
+    #         x=["No (0)", "Yes (1)"],
+    #         y=["No (0)", "Yes (1)"],
+    #         color_continuous_scale="Blues",
+    #         title=f"Matrix: {class_name}",
+    #     )
+    #     logger.report_plotly(  # type: ignore[attr-defined]
+    #         title="Test Confusion Matrices (One-vs-Rest)",
+    #         series=class_name,
+    #         figure=fig_mcm,
+    #     )
 
     # 4. ROC Curve (Plotly)
     fig_roc = go.Figure()
