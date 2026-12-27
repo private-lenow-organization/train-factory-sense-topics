@@ -22,9 +22,6 @@ def main(cfg: RootConfig) -> None:
     )
     task.set_comment(cfg.clearml.comment)
 
-    # Автоматическое логирование всего Hydra-конфига в ClearML
-    task.connect(OmegaConf.to_container(cfg, resolve=True))
-
     # 2. Подготовка данных
     train_ds, val_ds, test_ds, loss_fn, target_cols = prepare_data(cfg)
 
